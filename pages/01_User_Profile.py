@@ -1,11 +1,12 @@
 import streamlit as st
 
+from moudles.agent import generate_career_report
+
 
 st.set_page_config(page_title="用户画像生成器", page_icon="👤", layout="centered")
 
 
 def build_profile(name, current_role, target_role, skills, experience, goals):
-    """根据表单内容生成第一版本地结构化画像。"""
     return {
         "姓名": name.strip(),
         "当前身份": current_role.strip() or "暂未填写",
@@ -18,7 +19,6 @@ def build_profile(name, current_role, target_role, skills, experience, goals):
 
 def render_profile(profile):
     st.subheader("用户画像")
-    st.success("画像已生成（当前为本地规则版本）")
     left, right = st.columns(2)
     left.metric("姓名", profile["姓名"])
     right.metric("目标岗位", profile["目标岗位"])
@@ -27,6 +27,23 @@ def render_profile(profile):
     st.markdown(f"**经历概览**：{profile['经历概览']}")
     st.markdown(f"**职业目标**：{profile['职业目标']}")
 
+
+def render_report(report):
+    source = "模型生成" if report.get("source") == "llm" else "本地降级结果"
+    st.caption(f"报告来源：{source}")
+    st.subheader("格式化用户画像")
+    st.markdown(report["profile"])
+    st.subheader("后续发展建议")
+    st.markdown(report["development_advice"])
+    st.subheader("学习路线建议")
+    st.markdown(report["learning_roadmap"])
+
+
+if not st.session_state.get("llm_config", {}).get("configured"):
+    st.warning("请先完成 LLM 配置。")
+    if st.button("前往配置", type="primary"):
+        st.switch_page("config.py")
+    st.stop()
 
 st.title("用户画像生成器")
 st.caption("填写基本信息，快速生成一份结构化职业画像。")
@@ -44,10 +61,24 @@ if submitted:
     if not name.strip() or not target_role.strip():
         st.error("请至少填写“姓名”和“目标岗位”。")
     else:
-        st.session_state.profile = build_profile(
+        profile = build_profile(
             name, current_role, target_role, skills, experience, goals
         )
+        st.session_state.profile = profile
+        with st.spinner("正在生成职业发展报告..."):
+            st.session_state.report = generate_career_report(
+                profile, st.session_state.get("llm_config", {})
+            )
+        if st.session_state.report.get("source") == "fallback":
+            error_detail = st.session_state.report.get("error", "未提供具体错误信息")
+            st.warning(
+                f"模型调用失败，已使用本地规则生成报告。具体原因：{error_detail}"
+            )
 
 if "profile" in st.session_state:
     st.divider()
     render_profile(st.session_state.profile)
+
+if "report" in st.session_state:
+    st.divider()
+    render_report(st.session_state.report)

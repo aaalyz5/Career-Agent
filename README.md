@@ -15,24 +15,25 @@ pip install -r requirements.txt
 ### 2. 启动应用
 
 ```powershell
-streamlit run main.py
+python -m streamlit run config.py
 ```
 
 浏览器打开终端显示的本地地址，通常是 `http://localhost:8501`。
 
 ### 3. 使用页面
 
-- 主页填写姓名、目标岗位和其他职业信息。
+- 首次打开配置页，填写 OpenAI 兼容接口的 Base URL、模型名和 API Key。
+- 配置完成后进入用户画像页面，填写姓名、目标岗位和其他职业信息。
 - 点击“生成用户画像”，查看结构化画像卡片。
-- 左侧导航进入“LLM 配置”，填写未来接入模型所需的 Provider、Base URL、模型名和 API Key。
-- 当前版本使用本地规则生成画像，不会调用真实大模型；配置只保存在当前会话中。
+- 可通过侧边栏返回配置入口修改接口配置。
 
 ## 项目结构
 
 ```text
 Career-Agent/
-├─ main.py                    # 主页面与本地画像生成逻辑
-├─ pages/01_LLM_config.py     # LLM 配置页面
+├─ config.py                  # Streamlit 主入口和 LLM 配置
+├─ pages/01_User_Profile.py   # 用户画像与职业发展报告
+├─ moudles/agent.py           # OpenAI 兼容 Agent
 ├─ .streamlit/config.toml     # Streamlit 全局配置
 └─ requirements.txt            # Python 依赖
 ```
