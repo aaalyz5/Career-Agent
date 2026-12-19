@@ -1,0 +1,38 @@
+{
+  "说明": "小规模试用样例。技能选自 O*NET 美国招聘信息中的常见软件技能，要求等级由项目为试用自行设定。",
+  "职业": [
+    {
+      "岗位名称": "软件开发工程师",
+      "技能要求": {
+        "Python": "熟练",
+        "SQL": "掌握",
+        "Java": "掌握",
+        "JavaScript": "了解",
+        "Git": "掌握"
+      },
+      "来源": "https://www.onetonline.org/link/demand/15-1252.00"
+    },
+    {
+      "岗位名称": "数据科学家",
+      "技能要求": {
+        "Python": "熟练",
+        "SQL": "掌握",
+        "R": "了解",
+        "Tableau": "掌握",
+        "scikit-learn": "掌握"
+      },
+      "来源": "https://www.onetonline.org/link/demand/15-2051.00"
+    },
+    {
+      "岗位名称": "商业智能分析师",
+      "技能要求": {
+        "SQL": "熟练",
+        "Power BI": "掌握",
+        "Python": "了解",
+        "Tableau": "掌握",
+        "Excel": "掌握"
+      },
+      "来源": "https://www.onetonline.org/link/demand/15-2051.01"
+    }
+  ]
+}

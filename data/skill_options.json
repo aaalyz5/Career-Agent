@@ -1,0 +1,11 @@
+{
+  "说明": "技能名称用于下拉选择。等级按从低到高排列，顺序用于匹配。",
+  "技能名称": [
+    "Python", "SQL", "Java", "JavaScript", "TypeScript", "C++", "C#", "Go",
+    "R", "Git", "HTML", "CSS", "React", "Vue.js", "Django", "Flask",
+    "FastAPI", "pandas", "NumPy", "scikit-learn", "PyTorch", "TensorFlow",
+    "Tableau", "Power BI", "Excel", "PostgreSQL", "MySQL", "MongoDB",
+    "Docker", "Linux"
+  ],
+  "等级": ["了解", "掌握", "熟练"]
+}

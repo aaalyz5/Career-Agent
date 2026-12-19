@@ -24,8 +24,24 @@ python -m streamlit run config.py
 
 - 首次打开配置页，填写 OpenAI 兼容接口的 Base URL、模型名和 API Key。
 - 配置完成后进入用户画像页面，填写姓名、目标岗位和其他职业信息。
-- 点击“生成用户画像”，查看结构化画像卡片。
+- 在“核心技能”中选择技能名称和等级，可添加或删除技能。
+- 点击“生成用户画像”，在同一页面查看报告。点击“重新开始”可清空画像和报告，保留接口配置。
+- 进入“岗位匹配”，选择本地职业样例或输入自定义岗位 JSON。已有画像的技能会自动带入，在匹配页的修改仅用于匹配。
 - 可通过侧边栏返回配置入口修改接口配置。
+
+## 职业样例与匹配规则
+
+`data/occupations.json` 保存三个试用职业。技能选自 O*NET 的美国招聘信息，每个职业附有来源链接。技能要求等级由项目为试用设定，尚未经过岗位专家验证。
+
+技能名称和等级选项保存在 `data/skill_options.json`。等级按从低到高排列，修改文件后需重启应用。
+
+画像的 `核心技能` 为字典，例如 `{"Python": "熟练", "SQL": "掌握"}`。匹配按去除首尾空白且忽略大小写的技能名称比较，等级顺序为“了解 < 掌握 < 熟练”。匹配率为满足要求的技能数除以岗位要求的技能总数。未填写的技能计为未匹配。系统暂不处理技能别名或权重。
+
+运行测试
+
+```powershell
+python -m unittest discover -s tests
+```
 
 ## 项目结构
 
@@ -33,6 +49,10 @@ python -m streamlit run config.py
 Career-Agent/
 ├─ config.py                  # Streamlit 主入口和 LLM 配置
 ├─ pages/01_User_Profile.py   # 用户画像与职业发展报告
+├─ pages/02_Job_Match.py      # 岗位技能匹配
+├─ data/occupations.json      # 带来源的职业样例
+├─ data/skill_options.json    # 技能名称和等级选项
+├─ moudles/job_match.py       # 技能匹配逻辑
 ├─ moudles/agent.py           # OpenAI 兼容 Agent
 ├─ .streamlit/config.toml     # Streamlit 全局配置
 └─ requirements.txt            # Python 依赖

@@ -1,6 +1,51 @@
+#职业发展报告生成模块。
+#负责构建职业发展报告提示词、调用大语言模型生成报告，
+#并在模型未配置或调用失败时提供本地兜底报告。
+import html
 import json
+import re
 
-REPORT_FIELDS = ("profile", "development_advice", "learning_roadmap")
+REPORT_FIELDS = ("development_advice", "learning_roadmap")
+
+
+def markdown_text(value, default="待补充"):
+    """将用户填写的文本作为 Markdown 中的普通文字显示。"""
+    if value is None or not str(value).strip():
+        return default
+    text = html.escape(str(value).strip(), quote=False)
+    text = re.sub(r"([\\`*_\[\]|])", r"\\\1", text)
+    text = re.sub(r"(?m)^(\s*)([#>+\-])", r"\1\\\2", text)
+    return text.replace("\n", "  \n")
+
+
+def format_profile_markdown(profile):
+    """按画像中的原始字段生成 Markdown。"""
+    lines = [
+        "### 基本信息",
+        f"- **姓名**：{markdown_text(profile.get('姓名'), '暂未填写')}",
+        f"- **当前身份**：{markdown_text(profile.get('当前身份'), '暂未填写')}",
+        f"- **目标岗位**：{markdown_text(profile.get('目标岗位'), '暂未填写')}",
+        "",
+        "### 核心技能",
+    ]
+    skills = profile.get("核心技能")
+    if isinstance(skills, dict) and skills:
+        lines.extend(["| 技能 | 自评等级 |", "| --- | --- |"])
+        lines.extend(
+            f"| {markdown_text(name)} | {markdown_text(level)} |"
+            for name, level in skills.items()
+        )
+    else:
+        lines.append(markdown_text(skills if not isinstance(skills, dict) else None))
+    lines.extend([
+        "",
+        "### 经历概览",
+        markdown_text(profile.get("经历概览")),
+        "",
+        "### 职业目标",
+        markdown_text(profile.get("职业目标")),
+    ])
+    return "\n".join(lines)
 
 
 def build_prompt(profile):
@@ -11,8 +56,7 @@ def build_prompt(profile):
 {json.dumps(profile, ensure_ascii=False, indent=2)}
 
 只返回合法 JSON，不要返回 Markdown、代码块或其他解释文字。
-JSON 必须包含以下三个字符串字段：
-profile：格式化后的用户画像；
+JSON 必须包含以下两个字符串字段：
 development_advice：结合目标岗位给出的后续发展建议；
 learning_roadmap：按短期、中期、长期组织的学习路线建议。
 请使用中文，内容具体、务实，并结合用户已有技能和经历。
@@ -45,13 +89,8 @@ def parse_report_response(content):
 
 def build_fallback_report(profile):
     target_role = profile.get("目标岗位", "目标岗位")
-    skills = profile.get("核心技能", "待补充")
-    experience = profile.get("经历概览", "待补充")
     return {
-        "profile": (
-            f"{profile.get('姓名', '用户')}当前身份为{profile.get('当前身份', '暂未填写')}，"
-            f"目标方向是{target_role}。核心技能：{skills}。经历概览：{experience}。"
-        ),
+        "profile": format_profile_markdown(profile),
         "development_advice": (
             f"围绕{target_role}补齐岗位核心能力，优先把已有技能转化为可展示的项目成果；"
             "通过作品集、项目复盘和面试演练持续验证能力，并根据岗位要求定期调整重点。"
@@ -82,6 +121,7 @@ def generate_career_report(profile, llm_config):
         )
         content = response.choices[0].message.content
         report = parse_report_response(content)
+        report["profile"] = format_profile_markdown(profile)
         report["source"] = "llm"
         return report
     except Exception as exc:
