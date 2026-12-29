@@ -1,7 +1,7 @@
 """收集职业资料并展示本地画像和发展建议。"""
 import streamlit as st
 
-from moudles.agent import generate_career_report
+from career_agent.services.report import generate_career_report
 from career_agent.ui.skill_editor import render_skill_editor, skills_from_rows
 
 

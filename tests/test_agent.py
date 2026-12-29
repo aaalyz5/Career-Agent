@@ -5,10 +5,10 @@ from unittest.mock import patch
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.runnables import RunnableLambda
 
-from moudles.agent import (
+from career_agent.chains.report import parse_report_response
+from career_agent.services.report import (
     format_profile_markdown,
     generate_career_report,
-    parse_report_response,
 )
 
 
@@ -126,6 +126,31 @@ class CareerReportTests(unittest.TestCase):
             result = generate_career_report(self.profile, self.config)
         self.assertEqual(result["source"], "fallback")
         self.assertNotIn("test-key", result["error"])
+
+    def test_timeout_during_invoke_preserves_local_report(self):
+        def fail(prompt, **kwargs):
+            raise TimeoutError("test-key")
+
+        with patch("career_agent.llm.factory.ChatOpenAI", return_value=RunnableLambda(fail)):
+            result = generate_career_report(self.profile, self.config)
+        expected = generate_career_report(self.profile, None)
+        self.assertIn("TimeoutError", result["error"])
+        self.assertNotIn("test-key", result.pop("error"))
+        self.assertEqual(result, expected)
+
+    def test_model_is_built_from_each_sessions_config(self):
+        models = [
+            FakeListChatModel(responses=[json.dumps({"development_advice": value, "learning_roadmap": "计划"})])
+            for value in ("A", "B")
+        ]
+        second = {**self.config, "api_key": "second-key", "base_url": "https://second.example/v1"}
+        with patch("career_agent.llm.factory.ChatOpenAI", side_effect=models) as factory:
+            first_report = generate_career_report(self.profile, self.config)
+            next_report = generate_career_report(self.profile, second)
+        self.assertEqual(first_report["development_advice"], "A")
+        self.assertEqual(next_report["development_advice"], "B")
+        self.assertEqual([c.kwargs["api_key"] for c in factory.call_args_list], ["test-key", "second-key"])
+        self.assertEqual(factory.call_args.kwargs["base_url"], second["base_url"])
 
 
 if __name__ == "__main__":

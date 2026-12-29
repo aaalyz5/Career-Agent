@@ -5,12 +5,8 @@ import re
 
 from pydantic import ValidationError
 
+from career_agent.chains.report import build_report_chain, report_inputs
 from career_agent.llm.factory import ReportConfigError, create_chat_model
-from career_agent.chains.report import (
-    build_report_chain,
-    parse_report_response as parse_report_response,
-    report_inputs,
-)
 
 
 def markdown_text(value, default="待补充"):
@@ -72,7 +68,7 @@ def build_fallback_report(profile):
 
 def generate_career_report(profile, llm_config):
     """保持页面使用的报告字典格式，未配置时不创建模型。"""
-    if not llm_config.get("configured"):
+    if not llm_config or not llm_config.get("configured"):
         return build_fallback_report(profile)
 
     try:
