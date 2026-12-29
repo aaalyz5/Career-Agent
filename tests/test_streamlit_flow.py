@@ -75,6 +75,24 @@ class StreamlitFlowTests(unittest.TestCase):
         self.assertTrue(app.error)
         self.assertNotIn("profile_configured", app.session_state)
 
+    def test_custom_requirements_run_locally_without_profile(self):
+        app = start_app()
+        with patch("career_agent.llm.factory.ChatOpenAI") as factory:
+            app.switch_page("pages/02_Job_Match.py").run()
+            app.radio[0].set_value("手动输入 JSON").run()
+            app.selectbox(key="match_skills_0_name_0").select("Python")
+            app.selectbox(key="match_skills_0_level_0").select("掌握")
+            app.text_area[0].set_value('{"岗位名称":"开发实习","技能要求":{"Python":"了解"}}')
+            widget_with_label(app.button, "匹配岗位").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["job_match"]["匹配率"], 100)
+            app.text_area[0].set_value('{"岗位名称":')
+            widget_with_label(app.button, "匹配岗位").click().run()
+            self.assertTrue(app.error)
+            self.assertNotIn("job_match", app.session_state)
+            self.assertNotIn("profile", app.session_state)
+            factory.assert_not_called()
+
     def test_config_to_local_report_and_restart(self):
         app = start_app()
         widget_with_label(app.button, "保存配置").click().run()
