@@ -1,7 +1,7 @@
 """用独立字段收集技能名称和自评等级。"""
 
-from career_agent.schemas.requirements import PROFICIENCY_LEVELS, validate_skills
-from career_agent.data.skill_options import SKILL_OPTIONS
+from moudles.requirements import PROFICIENCY_LEVELS, validate_skills
+from moudles.skill_options import SKILL_OPTIONS
 
 SKILL_NAMES = SKILL_OPTIONS["技能名称"]
 SKILL_NAMES_BY_KEY = {name.casefold(): name for name in SKILL_NAMES}

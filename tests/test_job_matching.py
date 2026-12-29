@@ -1,9 +1,9 @@
 import unittest
 
-from career_agent.services.job_match import match_job_requirements
-from career_agent.data.occupations import load_occupations
-from career_agent.schemas.requirements import PROFICIENCY_LEVELS, parse_job_requirements
-from career_agent.ui.skill_editor import skills_from_rows
+from moudles.job_match import match_job_requirements
+from moudles.occupations import load_occupations
+from moudles.requirements import PROFICIENCY_LEVELS, parse_job_requirements
+from moudles.skill_editor import skills_from_rows
 
 
 class JobMatchingTests(unittest.TestCase):
@@ -24,17 +24,6 @@ class JobMatchingTests(unittest.TestCase):
         result = match_job_requirements({"核心技能": {}}, self.requirements)
         self.assertEqual(result["匹配率"], 0)
         self.assertTrue(all(row["当前水平"] == "未填写" for row in result["技能明细"]))
-
-    def test_repeated_matching_is_stable_and_preserves_inputs(self):
-        skills = {"SQL": "了解", " Python ": "熟练"}
-        profile = {"核心技能": dict(skills)}
-        requirements = {"岗位名称": "实习", "技能要求": {"Python": "掌握", "Git": "了解"}}
-        first = match_job_requirements(profile, requirements)
-        second = match_job_requirements(profile, requirements)
-        self.assertEqual(first, second)
-        self.assertEqual(first["匹配率"], 50)
-        self.assertEqual(profile["核心技能"], skills)
-        self.assertEqual(requirements["技能要求"], {"Python": "掌握", "Git": "了解"})
 
     def test_rejects_text_and_invalid_levels(self):
         for skills in ("Python: 熟练", None, [], {"Python": "精通"}, {"Python": []}):

@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from career_agent.schemas.requirements import validate_job_requirements
+from moudles.requirements import validate_job_requirements
 
-OCCUPATIONS_PATH = Path(__file__).resolve().parent / "occupations.json"
+OCCUPATIONS_PATH = Path(__file__).resolve().parent.parent / "data" / "occupations.json"
 
 
 def load_occupations(path=OCCUPATIONS_PATH):
