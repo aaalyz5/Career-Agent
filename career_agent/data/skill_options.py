@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-SKILL_OPTIONS_PATH = Path(__file__).resolve().parent.parent / "data" / "skill_options.json"
+SKILL_OPTIONS_PATH = Path(__file__).resolve().parent / "skill_options.json"
 
 
 def load_skill_options(path=SKILL_OPTIONS_PATH):

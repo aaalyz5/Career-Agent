@@ -2,7 +2,7 @@
 import streamlit as st
 
 from moudles.agent import generate_career_report
-from moudles.skill_editor import render_skill_editor, skills_from_rows
+from career_agent.ui.skill_editor import render_skill_editor, skills_from_rows
 
 
 def build_profile(name, current_role, target_role, skills, experience, goals):

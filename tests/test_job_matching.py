@@ -1,9 +1,9 @@
 import unittest
 
-from moudles.job_match import match_job_requirements
-from moudles.occupations import load_occupations
-from moudles.requirements import PROFICIENCY_LEVELS, parse_job_requirements
-from moudles.skill_editor import skills_from_rows
+from career_agent.services.job_match import match_job_requirements
+from career_agent.data.occupations import load_occupations
+from career_agent.schemas.requirements import PROFICIENCY_LEVELS, parse_job_requirements
+from career_agent.ui.skill_editor import skills_from_rows
 
 
 class JobMatchingTests(unittest.TestCase):

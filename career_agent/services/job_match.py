@@ -1,6 +1,6 @@
 """比较用户自评技能与岗位要求。"""
 
-from moudles.requirements import (
+from career_agent.schemas.requirements import (
     PROFICIENCY_LEVELS,
     validate_job_requirements,
     validate_skills,
