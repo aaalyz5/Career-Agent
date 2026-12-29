@@ -1,5 +1,7 @@
-#实现和pages一样的页面逻辑编写，实现apikey的配置（目前只支持openai兼容),配置完成将跳转到moudles/01_User_Profile
+"""配置当前 Streamlit 会话的模型连接。"""
 import streamlit as st
+
+from career_agent.llm.config import build_session_config
 
 
 st.set_page_config(page_title="LLM 配置", page_icon="⚙️")
@@ -13,7 +15,8 @@ st.markdown("""
 2. 填写模型名称和 API Key。
 3. 点击“保存配置”后，系统会自动进入用户画像页面。
 
-只要服务支持 OpenAI Chat Completions 格式，通常都可以使用。
+模型服务需要支持 OpenAI Chat Completions 和 JSON 对象输出。
+只想体验流程时，可以留空并保存，系统会使用本地模板生成建议。岗位匹配始终在本地计算。
 """)
 
 saved = st.session_state.get("llm_config", {})
@@ -28,12 +31,6 @@ with st.form("llm_config_form"):
     submitted = st.form_submit_button("保存配置", type="primary")
 
 if submitted:
-    st.session_state.llm_config = {
-        "provider": "OpenAI-compatible",
-        "base_url": base_url.strip(),
-        "model": model.strip(),
-        "api_key": api_key,
-        "configured": True,
-    }
+    st.session_state.llm_config = build_session_config(base_url, model, api_key)
     st.success("配置已保存到当前会话。")
     st.switch_page("pages/01_User_Profile.py")
