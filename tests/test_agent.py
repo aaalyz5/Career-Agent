@@ -1,7 +1,9 @@
 import json
 import unittest
-from types import SimpleNamespace
 from unittest.mock import patch
+
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.runnables import RunnableLambda
 
 from moudles.agent import (
     format_profile_markdown,
@@ -12,6 +14,12 @@ from moudles.agent import (
 
 class CareerReportTests(unittest.TestCase):
     def setUp(self):
+        self.config = {
+            "configured": True,
+            "base_url": " https://model.example/v1/ ",
+            "model": " test-model ",
+            "api_key": "test-key",
+        }
         self.profile = {
             "姓名": "张三",
             "当前身份": "学生",
@@ -46,14 +54,11 @@ class CareerReportTests(unittest.TestCase):
             "development_advice": "建议",
             "learning_roadmap": "路线",
         }
-        client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
-            create=lambda **kwargs: SimpleNamespace(choices=[
-                SimpleNamespace(message=SimpleNamespace(content=json.dumps(response)))
-            ])
-        )))
-        with patch("moudles.agent.create_client", return_value=client):
-            report = generate_career_report(self.profile, {"configured": True})
+        model = FakeListChatModel(responses=[json.dumps(response)])
+        with patch("moudles.report_chain.ChatOpenAI", return_value=model):
+            report = generate_career_report(self.profile, self.config)
         fallback = generate_career_report(self.profile, {})
+        self.assertEqual(report["source"], "llm")
         self.assertEqual(report["profile"], format_profile_markdown(self.profile))
         self.assertEqual(report["profile"], fallback["profile"])
         self.assertNotIn("模型生成的画像", report["profile"])
@@ -65,6 +70,62 @@ class CareerReportTests(unittest.TestCase):
         self.assertEqual(parse_report_response(content)["learning_roadmap"], "路线")
         with self.assertRaises(ValueError):
             parse_report_response('{"development_advice": "建议"}')
+
+    def test_chain_uses_session_model_and_only_expected_fields(self):
+        calls = []
+
+        def reply(prompt, **kwargs):
+            calls.append((prompt.to_messages(), kwargs))
+            return '{"development_advice":" 建议 ","learning_roadmap":" 路线 "}'
+
+        profile = {**self.profile, "经历概览": "项目 {demo}", "学号": "private-id"}
+        with patch("moudles.report_chain.ChatOpenAI", return_value=RunnableLambda(reply)) as factory:
+            result = generate_career_report(profile, self.config)
+        self.assertEqual(result["source"], "llm")
+        self.assertEqual(result["development_advice"], "建议")
+        self.assertEqual(result["learning_roadmap"], "路线")
+        self.assertEqual(factory.call_args.kwargs["base_url"], "https://model.example/v1")
+        self.assertEqual(factory.call_args.kwargs["model"], "test-model")
+        self.assertEqual(factory.call_args.kwargs["api_key"], "test-key")
+        self.assertEqual(len(calls), 1)
+        messages, options = calls[0]
+        self.assertEqual(options["response_format"], {"type": "json_object"})
+        self.assertEqual([message.type for message in messages], ["system", "human"])
+        self.assertIn("项目 {demo}", messages[1].content)
+        self.assertIn("数据科学家", messages[1].content)
+        for value in ("张三", "private-id", "test-key"):
+            self.assertNotIn(value, messages[1].content)
+
+    def test_invalid_output_falls_back_without_exposing_content(self):
+        for content in (
+            "用户隐私",
+            '{"development_advice":"用户隐私","learning_roadmap":"路线"',
+            '{"development_advice":"用户隐私","learning_roadmap":"  "}',
+            '{"development_advice":"用户隐私","learning_roadmap":4}',
+            '{"development_advice":"用户隐私"}',
+        ):
+            model = FakeListChatModel(responses=[content])
+            with self.subTest(content=content), patch("moudles.report_chain.ChatOpenAI", return_value=model):
+                result = generate_career_report(self.profile, self.config)
+                self.assertEqual(result["source"], "fallback")
+                self.assertNotIn("用户隐私", result["error"])
+                self.assertEqual(result["profile"], format_profile_markdown(self.profile))
+
+    def test_incomplete_config_does_not_create_a_client(self):
+        with patch("moudles.report_chain.ChatOpenAI") as factory:
+            for field in ("api_key", "base_url", "model"):
+                with self.subTest(field=field):
+                    result = generate_career_report(self.profile, {**self.config, field: "  "})
+                    self.assertEqual(result["source"], "fallback")
+                    self.assertIn("API Key", result["error"])
+            self.assertNotIn("error", generate_career_report(self.profile, {}))
+            factory.assert_not_called()
+
+    def test_model_failure_does_not_display_raw_error(self):
+        with patch("moudles.report_chain.ChatOpenAI", side_effect=RuntimeError("test-key")):
+            result = generate_career_report(self.profile, self.config)
+        self.assertEqual(result["source"], "fallback")
+        self.assertNotIn("test-key", result["error"])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,4 @@
-#配置未完成给需要配置的提示，配置已完成就可以填写Profile,然后调用generate_career_report函数
-#（模型生成或者fallback的兜底版同时输出错误信息）
+"""收集职业资料并展示本地画像和发展建议。"""
 import streamlit as st
 
 from moudles.agent import generate_career_report
@@ -57,7 +56,8 @@ if not (
         skill_rows = render_skill_editor("profile_skills", form_mode=True)
         experience = st.text_area("工作经历 / 教育经历", key="profile_experience")
         goals = st.text_area("个人目标", key="profile_goals")
-        submitted = st.form_submit_button("生成用户画像", type="primary", use_container_width=True)
+        st.caption("使用模型时，当前身份、目标岗位、技能、经历和目标会发送到所配置的服务。请勿在这些内容中填写敏感信息。")
+        submitted = st.form_submit_button("生成用户画像", type="primary", width="stretch")
 
     if submitted:
         if not name.strip() or not target_role.strip():
@@ -85,10 +85,8 @@ else:
         st.title("生成结果")
         if st.session_state.report.get("source") == "fallback" and st.session_state.report.get("error"):
             error_detail = st.session_state.report["error"]
-            st.warning(
-                f"模型调用失败，已使用本地规则生成报告。具体原因：{error_detail}"
-            )
+            st.warning(f"已使用本地模板生成报告。{error_detail}")
         render_report(st.session_state.report)
-        if st.button("重新开始", type="primary", use_container_width=True):
+        if st.button("重新开始", type="primary", width="stretch"):
             restart_profile()
             st.rerun()
