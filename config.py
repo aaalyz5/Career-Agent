@@ -1,6 +1,8 @@
 """配置当前 Streamlit 会话的模型连接。"""
 import streamlit as st
 
+from career_agent.llm.config import build_session_config
+
 
 st.set_page_config(page_title="LLM 配置", page_icon="⚙️")
 st.title("欢迎使用 Career-Agent")
@@ -29,12 +31,6 @@ with st.form("llm_config_form"):
     submitted = st.form_submit_button("保存配置", type="primary")
 
 if submitted:
-    st.session_state.llm_config = {
-        "provider": "OpenAI-compatible",
-        "base_url": base_url.strip(),
-        "model": model.strip(),
-        "api_key": api_key,
-        "configured": True,
-    }
+    st.session_state.llm_config = build_session_config(base_url, model, api_key)
     st.success("配置已保存到当前会话。")
     st.switch_page("pages/01_User_Profile.py")

@@ -6,3 +6,4 @@
 2. 将 JSON 数据和读取器迁到 data，校验迁到 schemas，岗位匹配迁到 services，技能编辑器迁到 ui。页面和测试同步更新引用，18 项测试通过。
 3. 将模型工厂放进 llm，报告类型放进 schemas，提示词、模型调用与严格解析放进 chains。保留 Chat Completions 的 JSON 模式，18 项测试通过。
 4. 页面通过 services.report.generate_career_report 生成报告。服务负责配置检查、调用链执行、合并本地画像和异常回退。增加模型调用超时和不同配置隔离测试，20 项通过。
+5. 配置页通过 llm.config 生成会话配置，画像页通过 schemas.profile 整理用户资料。所有页面均已迁出 moudles。同步更新 README，20 项测试通过。

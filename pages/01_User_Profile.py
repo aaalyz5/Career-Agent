@@ -1,19 +1,10 @@
 """收集职业资料并展示本地画像和发展建议。"""
 import streamlit as st
 
+from career_agent.schemas.profile import build_profile
 from career_agent.services.report import generate_career_report
 from career_agent.ui.skill_editor import render_skill_editor, skills_from_rows
 
-
-def build_profile(name, current_role, target_role, skills, experience, goals):
-    return {
-        "姓名": name.strip(),
-        "当前身份": current_role.strip() or "暂未填写",
-        "目标岗位": target_role.strip(),
-        "核心技能": skills,
-        "经历概览": experience.strip() or "待补充",
-        "职业目标": goals.strip() or "待补充",
-    }
 
 def render_report(report):
     source = "模型生成" if report.get("source") == "llm" else "本地降级结果"
@@ -24,6 +15,7 @@ def render_report(report):
     st.markdown(report["development_advice"])
     st.subheader("学习路线建议")
     st.markdown(report["learning_roadmap"])
+
 
 st.set_page_config(page_title="用户画像生成器", page_icon="👤", layout="centered")
 
@@ -46,7 +38,6 @@ if not (
 ):
     st.title("用户画像生成器")
     st.caption("填写基本信息，快速生成一份结构化职业画像。")
-
 
     with st.form("profile_entry_form", enter_to_submit=False):
         name = st.text_input("姓名 *", key="profile_name")

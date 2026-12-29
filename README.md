@@ -42,9 +42,9 @@ python -m venv .venv
 
 ## 职业样例与匹配规则
 
-`data/occupations.json` 保存三个试用职业。技能选自 O*NET 的美国招聘信息，每个职业附有来源链接。技能要求等级由项目为试用设定，尚未经过岗位专家验证。
+`career_agent/data/occupations.json` 保存三个试用职业。技能选自 O*NET 的美国招聘信息，每个职业附有来源链接。技能要求等级由项目为试用设定，尚未经过岗位专家验证。
 
-技能名称和等级选项保存在 `data/skill_options.json`。等级按从低到高排列，修改文件后需重启应用。
+技能名称和等级选项保存在 `career_agent/data/skill_options.json`。等级按从低到高排列，修改文件后需重启应用。
 
 画像的 `核心技能` 为字典，例如 `{"Python": "熟练", "SQL": "掌握"}`。匹配按去除首尾空白且忽略大小写的技能名称比较，等级顺序为“了解 < 掌握 < 熟练”。匹配率为满足要求的技能数除以岗位要求的技能总数。未填写的技能计为未匹配。系统暂不处理技能别名或权重。
 
@@ -63,11 +63,15 @@ Career-Agent/
 ├─ config.py                  # Streamlit 主入口和 LLM 配置
 ├─ pages/01_User_Profile.py   # 用户画像与职业发展报告
 ├─ pages/02_Job_Match.py      # 岗位技能匹配
-├─ data/occupations.json      # 带来源的职业样例
-├─ data/skill_options.json    # 技能名称和等级选项
-├─ moudles/job_match.py       # 技能匹配逻辑
-├─ moudles/agent.py           # 报告入口、画像排版与本地模板
-├─ moudles/report_chain.py    # LangChain 提示词、模型与输出校验
+├─ career_agent/
+│  ├─ schemas/                # 画像字段、岗位需求、模型输出校验
+│  ├─ llm/                    # 会话配置、模型工厂
+│  ├─ chains/report.py        # LangChain 提示词与报告生成链
+│  ├─ services/report.py      # 画像排版、报告入口与本地模板
+│  ├─ services/job_match.py   # 技能匹配规则
+│  ├─ data/                   # 职业样例、技能选项及 JSON 读取器
+│  └─ ui/                     # 共享技能编辑器
+├─ REFACTOR.md                # 迁移步骤和测试结果
 ├─ tests/                     # 单元测试与页面流程测试
 ├─ .streamlit/config.toml     # Streamlit 全局配置
 └─ requirements.txt            # Python 依赖
@@ -95,6 +99,14 @@ gatherUsageStats = false
 
 修改后重新启动 Streamlit 即可生效。请在配置页面填写 API Key，避免把密钥写入项目文件或提交到 Git。
 
-## 当前状态
+## 从早期版本迁移
 
-项目仍处于原型阶段。Git 用于记录代码版本，README 用于说明项目用途、运行方式和当前状态；两者职责不同，可以同时使用。
+项目内的导入已从 `moudles` 迁到 `career_agent`。如有独立脚本，请同步调整导入和 JSON 路径。报告和岗位匹配的调用参数、返回字段均保持原样。
+
+```python
+from career_agent.services.report import generate_career_report
+from career_agent.services.job_match import match_job_requirements
+from career_agent.data.occupations import load_occupations
+```
+
+完整的分步测试记录见 [REFACTOR.md](REFACTOR.md)。
