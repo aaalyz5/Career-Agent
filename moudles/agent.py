@@ -5,8 +5,8 @@ import re
 
 from pydantic import ValidationError
 
-from moudles.report_chain import (
-    ReportConfigError,
+from career_agent.llm.factory import ReportConfigError, create_chat_model
+from career_agent.chains.report import (
     build_report_chain,
     parse_report_response as parse_report_response,
     report_inputs,
@@ -76,7 +76,8 @@ def generate_career_report(profile, llm_config):
         return build_fallback_report(profile)
 
     try:
-        chain = build_report_chain(llm_config)
+        model = create_chat_model(llm_config)
+        chain = build_report_chain(model)
         advice = chain.invoke(report_inputs(profile))
     except ReportConfigError as exc:
         error = str(exc)

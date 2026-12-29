@@ -26,7 +26,7 @@ class StreamlitFlowTests(unittest.TestCase):
             "source": "llm",
         }
         model = FakeListChatModel(responses=[json.dumps(report, ensure_ascii=False)])
-        with patch("moudles.report_chain.ChatOpenAI", return_value=model) as create_model:
+        with patch("career_agent.llm.factory.ChatOpenAI", return_value=model) as create_model:
             app = start_app()
             widget_with_label(app.text_input, "Base URL").set_value("https://model.example/v1")
             widget_with_label(app.text_input, "模型名称").set_value("demo-model")

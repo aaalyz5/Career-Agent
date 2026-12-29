@@ -55,7 +55,7 @@ class CareerReportTests(unittest.TestCase):
             "learning_roadmap": "路线",
         }
         model = FakeListChatModel(responses=[json.dumps(response)])
-        with patch("moudles.report_chain.ChatOpenAI", return_value=model):
+        with patch("career_agent.llm.factory.ChatOpenAI", return_value=model):
             report = generate_career_report(self.profile, self.config)
         fallback = generate_career_report(self.profile, {})
         self.assertEqual(report["source"], "llm")
@@ -79,7 +79,7 @@ class CareerReportTests(unittest.TestCase):
             return '{"development_advice":" 建议 ","learning_roadmap":" 路线 "}'
 
         profile = {**self.profile, "经历概览": "项目 {demo}", "学号": "private-id"}
-        with patch("moudles.report_chain.ChatOpenAI", return_value=RunnableLambda(reply)) as factory:
+        with patch("career_agent.llm.factory.ChatOpenAI", return_value=RunnableLambda(reply)) as factory:
             result = generate_career_report(profile, self.config)
         self.assertEqual(result["source"], "llm")
         self.assertEqual(result["development_advice"], "建议")
@@ -105,14 +105,14 @@ class CareerReportTests(unittest.TestCase):
             '{"development_advice":"用户隐私"}',
         ):
             model = FakeListChatModel(responses=[content])
-            with self.subTest(content=content), patch("moudles.report_chain.ChatOpenAI", return_value=model):
+            with self.subTest(content=content), patch("career_agent.llm.factory.ChatOpenAI", return_value=model):
                 result = generate_career_report(self.profile, self.config)
                 self.assertEqual(result["source"], "fallback")
                 self.assertNotIn("用户隐私", result["error"])
                 self.assertEqual(result["profile"], format_profile_markdown(self.profile))
 
     def test_incomplete_config_does_not_create_a_client(self):
-        with patch("moudles.report_chain.ChatOpenAI") as factory:
+        with patch("career_agent.llm.factory.ChatOpenAI") as factory:
             for field in ("api_key", "base_url", "model"):
                 with self.subTest(field=field):
                     result = generate_career_report(self.profile, {**self.config, field: "  "})
@@ -122,7 +122,7 @@ class CareerReportTests(unittest.TestCase):
             factory.assert_not_called()
 
     def test_model_failure_does_not_display_raw_error(self):
-        with patch("moudles.report_chain.ChatOpenAI", side_effect=RuntimeError("test-key")):
+        with patch("career_agent.llm.factory.ChatOpenAI", side_effect=RuntimeError("test-key")):
             result = generate_career_report(self.profile, self.config)
         self.assertEqual(result["source"], "fallback")
         self.assertNotIn("test-key", result["error"])

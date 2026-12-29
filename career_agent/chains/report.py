@@ -2,24 +2,12 @@
 
 import json
 
+from langchain_core.language_models import BaseChatModel
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import Runnable
-from langchain_openai import ChatOpenAI
-from pydantic import BaseModel, ConfigDict
 
-
-class ReportConfigError(ValueError):
-    """配置不完整，尚未向模型服务发送请求。"""
-
-
-class CareerAdvice(BaseModel):
-    """只接受两项非空建议，忽略模型额外返回的画像等字段。"""
-
-    model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1, strict=True)
-
-    development_advice: str
-    learning_roadmap: str
+from career_agent.schemas.report import CareerAdvice
 
 
 REPORT_PROMPT = ChatPromptTemplate.from_messages([
@@ -45,22 +33,7 @@ def parse_report_response(content: str) -> dict[str, str]:
     return CareerAdvice.model_validate_json(content).model_dump()
 
 
-def build_report_chain(config: dict) -> Runnable[dict, dict[str, str]]:
-    """按当前会话构造链，配置与密钥不作为链的输入。"""
-    base_url = (config.get("base_url") or "").strip().rstrip("/")
-    model_name = (config.get("model") or "").strip()
-    api_key = (config.get("api_key") or "").strip()
-    if not (base_url and model_name and api_key):
-        raise ReportConfigError("请填写 Base URL、模型名称和 API Key。")
-
-    model = ChatOpenAI(
-        base_url=base_url,
-        model=model_name,
-        api_key=api_key,
-        use_responses_api=False,
-        timeout=45,
-        max_retries=1,
-    )
+def build_report_chain(model: BaseChatModel) -> Runnable[dict, dict[str, str]]:
     # 沿用原项目的 JSON 模式，兼容未实现 json_schema 或工具调用的服务。
     return (
         REPORT_PROMPT
