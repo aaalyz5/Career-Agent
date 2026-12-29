@@ -1,4 +1,2 @@
-streamlit>=1.68,<2
-langchain-core>=1.2,<2
-langchain-openai>=1.1,<2
-pydantic>=2.7,<3
+streamlit>=1.68
+openai

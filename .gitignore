@@ -3,9 +3,6 @@
 .vscode/
 
 # Python 编译文件
-.venv/
-.env
-.streamlit/secrets.toml
 __pycache__/
 *.py[cod]
 *$py.class

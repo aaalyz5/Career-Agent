@@ -1,10 +1,20 @@
-"""收集职业资料并展示本地画像和发展建议。"""
+#配置未完成给需要配置的提示，配置已完成就可以填写Profile,然后调用generate_career_report函数
+#（模型生成或者fallback的兜底版同时输出错误信息）
 import streamlit as st
 
-from career_agent.schemas.profile import build_profile
-from career_agent.services.report import generate_career_report
-from career_agent.ui.skill_editor import render_skill_editor, skills_from_rows
+from moudles.agent import generate_career_report
+from moudles.skill_editor import render_skill_editor, skills_from_rows
 
+
+def build_profile(name, current_role, target_role, skills, experience, goals):
+    return {
+        "姓名": name.strip(),
+        "当前身份": current_role.strip() or "暂未填写",
+        "目标岗位": target_role.strip(),
+        "核心技能": skills,
+        "经历概览": experience.strip() or "待补充",
+        "职业目标": goals.strip() or "待补充",
+    }
 
 def render_report(report):
     source = "模型生成" if report.get("source") == "llm" else "本地降级结果"
@@ -15,7 +25,6 @@ def render_report(report):
     st.markdown(report["development_advice"])
     st.subheader("学习路线建议")
     st.markdown(report["learning_roadmap"])
-
 
 st.set_page_config(page_title="用户画像生成器", page_icon="👤", layout="centered")
 
@@ -39,6 +48,7 @@ if not (
     st.title("用户画像生成器")
     st.caption("填写基本信息，快速生成一份结构化职业画像。")
 
+
     with st.form("profile_entry_form", enter_to_submit=False):
         name = st.text_input("姓名 *", key="profile_name")
         current_role = st.text_input("当前职位或身份", key="profile_current_role")
@@ -47,8 +57,7 @@ if not (
         skill_rows = render_skill_editor("profile_skills", form_mode=True)
         experience = st.text_area("工作经历 / 教育经历", key="profile_experience")
         goals = st.text_area("个人目标", key="profile_goals")
-        st.caption("使用模型时，当前身份、目标岗位、技能、经历和目标会发送到所配置的服务。请勿在这些内容中填写敏感信息。")
-        submitted = st.form_submit_button("生成用户画像", type="primary", width="stretch")
+        submitted = st.form_submit_button("生成用户画像", type="primary", use_container_width=True)
 
     if submitted:
         if not name.strip() or not target_role.strip():
@@ -76,8 +85,10 @@ else:
         st.title("生成结果")
         if st.session_state.report.get("source") == "fallback" and st.session_state.report.get("error"):
             error_detail = st.session_state.report["error"]
-            st.warning(f"已使用本地模板生成报告。{error_detail}")
+            st.warning(
+                f"模型调用失败，已使用本地规则生成报告。具体原因：{error_detail}"
+            )
         render_report(st.session_state.report)
-        if st.button("重新开始", type="primary", width="stretch"):
+        if st.button("重新开始", type="primary", use_container_width=True):
             restart_profile()
             st.rerun()
