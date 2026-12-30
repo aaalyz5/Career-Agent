@@ -1,4 +1,11 @@
 streamlit>=1.68,<2
-langchain-core>=1.2,<2
-langchain-openai>=1.1,<2
+langchain-core>=1.9.4,<2
+langchain-openai>=1.8.2,<2
+langchain-deepseek>=1.2.1,<2
+langchain-qwq>=0.4,<1
+langchain-anthropic>=1.9.3,<2
+langchain-google-genai>=4.6.1,<5
+langchain-ollama>=1.2,<2
+langchain-mistralai>=1.2.1,<2
+langchain-xai>=1.4.1,<2
 pydantic>=2.7,<3

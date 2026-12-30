@@ -3,7 +3,6 @@
 import json
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import Runnable
 
@@ -29,15 +28,16 @@ def report_inputs(profile: dict) -> dict[str, str]:
 
 
 def parse_report_response(content: str) -> dict[str, str]:
-    # 严格解析完整 JSON，避免把截断的回复修补成看似完整的建议。
+    """解析纯文本 JSON 回复；保留此函数以兼容旧的调用方。"""
     return CareerAdvice.model_validate_json(content).model_dump()
 
 
 def build_report_chain(model: BaseChatModel) -> Runnable[dict, dict[str, str]]:
-    # 沿用原项目的 JSON 模式，兼容未实现 json_schema 或工具调用的服务。
-    return (
-        REPORT_PROMPT
-        | model.bind(response_format={"type": "json_object"})
-        | StrOutputParser()
-        | parse_report_response
-    )
+    """用各 Provider 的 LangChain 结构化输出，不依赖 OpenAI 专属的 JSON 模式。"""
+    structured_model = model.with_structured_output(CareerAdvice)
+
+    def to_advice_dict(result) -> dict[str, str]:
+        # 多数 Provider 直接返回 CareerAdvice；兼容返回等值 dict 的集成。
+        return CareerAdvice.model_validate(result).model_dump()
+
+    return REPORT_PROMPT | structured_model | to_advice_dict

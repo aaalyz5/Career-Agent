@@ -6,7 +6,7 @@ import re
 from pydantic import ValidationError
 
 from career_agent.chains.report import build_report_chain, report_inputs
-from career_agent.llm.factory import ReportConfigError, create_chat_model
+from career_agent.llm.factory import LLMConfigError, create_chat_model
 
 
 def markdown_text(value, default="待补充"):
@@ -75,13 +75,13 @@ def generate_career_report(profile, llm_config):
         model = create_chat_model(llm_config)
         chain = build_report_chain(model)
         advice = chain.invoke(report_inputs(profile))
-    except ReportConfigError as exc:
+    except LLMConfigError as exc:
         error = str(exc)
     except ValidationError:
         error = "模型未返回完整的发展建议和学习路线，请重试。"
     except Exception as exc:
         # 服务端错误原文可能包含密钥、请求内容或用户资料。
-        error = f"请检查接口地址、模型名称和密钥，或稍后重试（{type(exc).__name__}）。"
+        error = f"请检查模型服务商、模型名称和 API Key，或稍后重试（{type(exc).__name__}）。"
     else:
         return {**advice, "profile": format_profile_markdown(profile), "source": "llm"}
 
